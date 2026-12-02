@@ -1,4 +1,4 @@
-import type { Category, Difficulty, Status } from "../../shared/types";
+import { MASTERY_LEVELS, type Category, type Difficulty, type Mastery, type Status } from "../../shared/types";
 
 const NEXT_STATUS: Record<Status, Status> = { todo: "attempted", attempted: "solved", solved: "todo" };
 const STATUS_LABEL: Record<Status, string> = { todo: "○ To do", attempted: "◐ Attempted", solved: "● Solved" };
@@ -63,5 +63,24 @@ export function CategoryPicker({
         );
       })}
     </span>
+  );
+}
+
+/** Self-rated mastery of a category, shown as a colored pill you can change. */
+export function MasteryPicker({ value, onChange }: { value: Mastery; onChange: (m: Mastery) => void }) {
+  return (
+    <select
+      className={`mastery mastery-${value}`}
+      value={value}
+      title="How well have you learned this category?"
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => onChange(e.target.value as Mastery)}
+    >
+      {MASTERY_LEVELS.map((m) => (
+        <option key={m.value} value={m.value}>
+          {m.label}
+        </option>
+      ))}
+    </select>
   );
 }

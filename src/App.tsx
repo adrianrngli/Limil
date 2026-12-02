@@ -5,6 +5,7 @@ import Sidebar, { type View } from "./components/Sidebar";
 import ProblemList from "./components/ProblemList";
 import ProblemDetail from "./components/ProblemDetail";
 import Home from "./components/Home";
+import Suggestions from "./components/Suggestions";
 
 export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -58,6 +59,8 @@ export default function App() {
             onChanged={refreshProgress}
             onError={setError}
           />
+        ) : openProblemId === null && view.kind === "suggest" ? (
+          <Suggestions categories={categories} onSelect={setView} onOpen={setOpenProblemId} onChanged={refreshProgress} />
         ) : openProblemId === null ? (
           <ProblemList
             view={view}

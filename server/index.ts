@@ -4,8 +4,10 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { db, tx } from "./db.ts";
 import { streamExplanation, describeLlmError } from "./llm.ts";
+import { createRecommendation, latestRecommendation } from "./recommend.ts";
 import {
   DIFFICULTIES,
+  MASTERY_LEVELS,
   STATUSES,
   type Category,
   type ChatMessage,
@@ -98,12 +100,16 @@ function setCategories(problemId: number, categoryIds: number[]) {
   for (const cid of categoryIds) insert.run(problemId, cid);
 }
 
+function logActivity(problemId: number, kind: "added" | "status", status: string) {
+  db.prepare("INSERT INTO activity (problem_id, kind, status) VALUES (?, ?, ?)").run(problemId, kind, status);
+}
+
 // ---------- Categories ----------
 
 app.get("/api/categories", (_req, res) => {
   const rows = db
     .prepare(
-      `SELECT c.id, c.name, c.color,
+      `SELECT c.id, c.name, c.color, c.mastery,
               COUNT(p.id) AS total,
               COALESCE(SUM(p.status = 'solved'), 0) AS solved,
               COALESCE(SUM(p.status = 'attempted'), 0) AS attempted
@@ -123,7 +129,7 @@ app.post("/api/categories", (req, res) => {
   if (!name) throw new HttpError(400, "Name is required");
   try {
     const r = db.prepare("INSERT INTO categories (name, color) VALUES (?, ?)").run(name, color);
-    res.status(201).json({ id: Number(r.lastInsertRowid), name, color, total: 0, solved: 0, attempted: 0 });
+    res.status(201).json({ id: Number(r.lastInsertRowid), name, color, mastery: "not_learned", total: 0, solved: 0, attempted: 0 });
   } catch (err) {
     if (String(err).includes("UNIQUE")) throw new HttpError(409, "A category with that name already exists");
     throw err;
@@ -132,7 +138,11 @@ app.post("/api/categories", (req, res) => {
 
 app.patch("/api/categories/:id", (req, res) => {
   const id = idParam(req);
-  const { name, color } = req.body ?? {};
+  const { name, color, mastery } = req.body ?? {};
+  if (mastery !== undefined) {
+    if (!MASTERY_LEVELS.some((m) => m.value === mastery)) throw new HttpError(400, "Invalid mastery level");
+    db.prepare("UPDATE categories SET mastery = ? WHERE id = ?").run(mastery, id);
+  }
   if (name !== undefined) {
     if (typeof name !== "string" || !name.trim()) throw new HttpError(400, "Name is required");
     db.prepare("UPDATE categories SET name = ? WHERE id = ?").run(name.trim(), id);
@@ -195,6 +205,7 @@ app.post("/api/problems", (req, res) => {
       );
     const newId = Number(r.lastInsertRowid);
     setCategories(newId, input.categoryIds ?? []);
+    logActivity(newId, "added", input.status ?? "todo");
     return newId;
   });
   res.status(201).json(getProblem(id));
@@ -221,6 +232,7 @@ app.patch("/api/problems/:id", (req, res) => {
       db.prepare(`UPDATE problems SET ${sets.join(", ")} WHERE id = ?`).run(...params, id);
     }
     if (input.categoryIds) setCategories(id, input.categoryIds);
+    if (input.status && input.status !== current.status) logActivity(id, "status", input.status);
   });
   res.json(getProblem(id));
 });
@@ -335,6 +347,21 @@ app.post("/api/problems/:id/chat", async (req, res) => {
     // Headers are already sent, so signal the failure in-band with a sentinel the client recognizes.
     res.write(`\n\n[[LIMIL_ERROR]]${describeLlmError(err)}`);
     res.end();
+  }
+});
+
+// ---------- AI practice suggestions ----------
+
+app.get("/api/recommendations/latest", (_req, res) => {
+  res.json(latestRecommendation());
+});
+
+app.post("/api/recommendations", async (_req, res) => {
+  try {
+    res.status(201).json(await createRecommendation());
+  } catch (err) {
+    console.error("Recommendation error:", err);
+    res.status(502).json({ error: describeLlmError(err) });
   }
 });
 

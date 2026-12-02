@@ -1,4 +1,4 @@
-import type { Category, ChatMessage, Problem, ProblemInput, ScratchData, Status } from "../shared/types";
+import type { Category, ChatMessage, Mastery, Problem, ProblemInput, Recommendation, ScratchData, Status } from "../shared/types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -30,7 +30,7 @@ export interface ProblemFilter {
 export const api = {
   categories: () => request<Category[]>("/api/categories"),
   createCategory: (name: string, color: string) => request<Category>("/api/categories", json("POST", { name, color })),
-  updateCategory: (id: number, patch: { name?: string; color?: string }) =>
+  updateCategory: (id: number, patch: { name?: string; color?: string; mastery?: Mastery }) =>
     request(`/api/categories/${id}`, json("PATCH", patch)),
   deleteCategory: (id: number) => request(`/api/categories/${id}`, { method: "DELETE" }),
 
@@ -51,6 +51,9 @@ export const api = {
 
   scratch: (id: number) => request<ScratchData>(`/api/problems/${id}/scratch`),
   saveScratch: (id: number, data: ScratchData) => request(`/api/problems/${id}/scratch`, json("PUT", data)),
+
+  latestRecommendation: () => request<Recommendation | null>("/api/recommendations/latest"),
+  createRecommendation: () => request<Recommendation>("/api/recommendations", { method: "POST" }),
 
   chat: (id: number) => request<ChatMessage[]>(`/api/problems/${id}/chat`),
   clearChat: (id: number) => request(`/api/problems/${id}/chat`, { method: "DELETE" }),

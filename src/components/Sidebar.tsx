@@ -3,7 +3,7 @@ import type { Category } from "../../shared/types";
 import { api, type Stats } from "../api";
 import ProgressBar from "./ProgressBar";
 
-export type View = { kind: "home" } | { kind: "all" } | { kind: "uncategorized" } | { kind: "category"; id: number };
+export type View = { kind: "home" } | { kind: "suggest" } | { kind: "all" } | { kind: "uncategorized" } | { kind: "category"; id: number };
 
 const PALETTE = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#8b5cf6", "#14b8a6"];
 
@@ -87,6 +87,12 @@ export default function Sidebar({ categories, stats, view, onSelect, onChanged, 
       <nav className="nav">
         <button className={`nav-item ${isActive({ kind: "home" }) ? "active" : ""}`} onClick={() => onSelect({ kind: "home" })}>
           Home
+        </button>
+        <button
+          className={`nav-item ${isActive({ kind: "suggest" }) ? "active" : ""}`}
+          onClick={() => onSelect({ kind: "suggest" })}
+        >
+          ✦ AI suggestions
         </button>
         <button className={`nav-item ${isActive({ kind: "all" }) ? "active" : ""}`} onClick={() => onSelect({ kind: "all" })}>
           All problems

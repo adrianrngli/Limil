@@ -41,7 +41,15 @@ export default function ProblemForm({ categories, initialCategoryIds, onCancel, 
 
   return (
     <div className="modal-backdrop" onMouseDown={onCancel}>
-      <form className="modal" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
+      <form
+        className="modal"
+        onMouseDown={(e) => e.stopPropagation()}
+        onSubmit={submit}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") onCancel();
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.requestSubmit();
+        }}
+      >
         <h2>Add problem</h2>
 
         <label>
@@ -94,8 +102,8 @@ export default function ProblemForm({ categories, initialCategoryIds, onCancel, 
           <button type="button" className="btn" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" className="btn primary" disabled={busy || !title.trim()}>
-            Add
+          <button type="submit" className="btn primary" disabled={busy || !title.trim()} title="Confirm (⌘/Ctrl + Enter)">
+            {busy ? "Adding…" : "✓ Confirm"}
           </button>
         </div>
       </form>

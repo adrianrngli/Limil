@@ -60,6 +60,21 @@ export default function ProblemDetail({ problemId, categories, onBack, onChanged
     return () => clearTimeout(t);
   }, [draft, problem, problemId, onError]);
 
+  /** Save anything still pending (text fields, a title/link being edited), then go back. */
+  async function done() {
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (problem && (draft.description !== problem.description || draft.notes !== problem.notes)) {
+      try {
+        await api.updateProblem(problemId, draft);
+      } catch (e) {
+        onError((e as Error).message);
+        return;
+      }
+    }
+    onChanged();
+    onBack();
+  }
+
   async function remove() {
     if (!problem || !confirm(`Delete "${problem.title}"? This also deletes its scratch pad and AI chat.`)) return;
     try {
@@ -75,9 +90,14 @@ export default function ProblemDetail({ problemId, categories, onBack, onChanged
 
   return (
     <div className={`page detail ${tab === "scratch" ? "wide" : ""}`}>
-      <button className="link-btn" onClick={onBack}>
-        ← Back
-      </button>
+      <div className="detail-top">
+        <button className="link-btn" onClick={onBack}>
+          ← Back
+        </button>
+        <button className="btn primary small" onClick={done}>
+          ✓ Done
+        </button>
+      </div>
 
       <header className="detail-head">
         <input

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import type { Category, Problem, Status } from "../../shared/types";
+import type { Category, Mastery, Problem, Status } from "../../shared/types";
 import { api } from "../api";
 import ProblemForm from "./ProblemForm";
 import ProblemTable from "./ProblemTable";
+import { MasteryPicker } from "./bits";
 import ProgressBar from "./ProgressBar";
 import type { View } from "./Sidebar";
 
@@ -41,6 +42,15 @@ export default function Home({ query: q, onQueryChange: setQ, categories, onSele
       clearTimeout(t);
     };
   }, [query, onError]);
+
+  async function setMastery(id: number, mastery: Mastery) {
+    try {
+      await api.updateCategory(id, { mastery });
+      onChanged();
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  }
 
   async function setStatus(p: Problem, next: Status) {
     try {
@@ -87,7 +97,16 @@ export default function Home({ query: q, onQueryChange: setQ, categories, onSele
             <ProblemTable problems={results} categories={categories} onOpen={onOpen} onStatus={setStatus} />
           </>
         )
-      ) : categories.length === 0 ? (
+      ) : (
+        <>
+          <button className="suggest-cta" onClick={() => onSelect({ kind: "suggest" })}>
+            <span>
+              <strong>✦ Not sure what to practice next?</strong>
+              <span className="muted"> Get AI suggestions based on your activity.</span>
+            </span>
+            <span>→</span>
+          </button>
+          {categories.length === 0 ? (
         <div className="empty">
           <p>No categories yet. Add one from the sidebar with +.</p>
         </div>
@@ -96,11 +115,19 @@ export default function Home({ query: q, onQueryChange: setQ, categories, onSele
           {categories.map((c) => {
             const pct = c.total ? Math.round((c.solved / c.total) * 100) : 0;
             return (
-              <button key={c.id} className="cat-card" onClick={() => onSelect({ kind: "category", id: c.id })}>
+              <div
+                key={c.id}
+                className="cat-card"
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelect({ kind: "category", id: c.id })}
+                onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onSelect({ kind: "category", id: c.id })}
+              >
                 <div className="cat-card-head">
                   <span className="dot" style={{ background: c.color }} />
                   <span className="cat-card-name">{c.name}</span>
                 </div>
+                <MasteryPicker value={c.mastery} onChange={(m) => setMastery(c.id, m)} />
                 <div className="cat-card-stats">
                   <span className="cat-card-num">
                     {c.solved}
@@ -109,11 +136,13 @@ export default function Home({ query: q, onQueryChange: setQ, categories, onSele
                   <span className="muted">{c.total ? `${pct}%` : "Empty"}</span>
                 </div>
                 <ProgressBar solved={c.solved} attempted={c.attempted} total={c.total} color={c.color} />
-                {c.attempted > 0 && <span className="muted small">{c.attempted} in progress</span>}
-              </button>
+                {c.attempted > 0 && <span className="muted small">{c.attempted} attempted, not yet solved</span>}
+              </div>
             );
           })}
         </div>
+          )}
+        </>
       )}
 
       {creating && (

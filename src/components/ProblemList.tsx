@@ -4,6 +4,7 @@ import { api } from "../api";
 import type { View } from "./Sidebar";
 import ProblemForm from "./ProblemForm";
 import ProblemTable from "./ProblemTable";
+import { MasteryPicker } from "./bits";
 
 interface Props {
   view: View;
@@ -63,7 +64,18 @@ export default function ProblemList({ view, categories, onOpen, onChanged, onErr
             {title}
           </h1>
           {category && (
-            <p className="muted">
+            <p className="muted cat-subhead">
+              <MasteryPicker
+                value={category.mastery}
+                onChange={async (mastery) => {
+                  try {
+                    await api.updateCategory(category.id, { mastery });
+                    onChanged();
+                  } catch (e) {
+                    onError((e as Error).message);
+                  }
+                }}
+              />
               {category.solved} of {category.total} solved
               {category.total > 0 && ` · ${Math.round((category.solved / category.total) * 100)}%`}
             </p>

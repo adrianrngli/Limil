@@ -54,7 +54,30 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS chat_messages_problem ON chat_messages(problem_id, id);
+
+  -- What the user did and when: the signal the AI suggestions are based on.
+  CREATE TABLE IF NOT EXISTS activity (
+    id         INTEGER PRIMARY KEY,
+    problem_id INTEGER NOT NULL REFERENCES problems(id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL CHECK (kind IN ('added','status')),
+    status     TEXT NOT NULL,
+    at         TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS activity_at ON activity(at);
+
+  CREATE TABLE IF NOT EXISTS recommendations (
+    id         INTEGER PRIMARY KEY,
+    data       TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `);
+
+// Columns added after the first release: add them to databases created before.
+const categoryColumns = (db.prepare("PRAGMA table_info(categories)").all() as { name: string }[]).map((c) => c.name);
+if (!categoryColumns.includes("mastery")) {
+  db.exec(`ALTER TABLE categories ADD COLUMN mastery TEXT NOT NULL DEFAULT 'not_learned'
+           CHECK (mastery IN ('not_learned','in_progress','proficient','mastered'))`);
+}
 
 const DEFAULT_CATEGORIES: [name: string, color: string][] = [
   ["Brute Force", "#64748b"],

@@ -6,10 +6,21 @@ export type Status = "todo" | "attempted" | "solved";
 export const DIFFICULTIES: Difficulty[] = ["Easy", "Medium", "Hard"];
 export const STATUSES: Status[] = ["todo", "attempted", "solved"];
 
+export type Mastery = "not_learned" | "in_progress" | "proficient" | "mastered";
+
+export const MASTERY_LEVELS: { value: Mastery; label: string }[] = [
+  { value: "not_learned", label: "Not Learned" },
+  { value: "in_progress", label: "In progress" },
+  { value: "proficient", label: "Proficient" },
+  { value: "mastered", label: "Mastered" },
+];
+
 export interface Category {
   id: number;
   name: string;
   color: string;
+  /** The user's own rating of how well they know this category. */
+  mastery: Mastery;
   total: number;
   solved: number;
   attempted: number;
@@ -51,4 +62,24 @@ export type Shape =
 
 export interface ScratchData {
   shapes: Shape[];
+}
+
+// ---- AI suggestions ----
+
+export interface Recommendation {
+  id: number;
+  createdAt: string;
+  summary: string;
+  focusAreas: { category: string; categoryId: number | null; priority: "high" | "medium" | "low"; reason: string }[];
+  revisit: { problemId: number; title: string; reason: string }[];
+  newProblems: {
+    title: string;
+    url: string;
+    difficulty: Difficulty;
+    category: string;
+    categoryId: number | null;
+    reason: string;
+    /** True once a problem with this title is in the user's list. */
+    added: boolean;
+  }[];
 }
