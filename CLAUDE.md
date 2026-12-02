@@ -1,0 +1,1 @@
+Goal: Create an app that allows users to store competitive programming/leetcode problems under categories, and track their progress on each category. The user can also ask an llm to explain a problem if they would like, along with store scratch paper that they can draw on and visualize data structures in.
